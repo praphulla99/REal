@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-City Real Estate Investment Simulator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #f3f4f6;
+      color: #1f2937;
+    }
+    .header {
+      max-width: 1440px;
+      margin: 0 auto 20px auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      color: #111827;
+    }
+    .header p {
+      margin: 4px 0 0 0;
+      font-size: 0.88rem;
+      color: #4b5563;
+    }
+    /* 3-column grid matching your wireframe (3 top, 3 bottom) */
+    .grid-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 1100px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    select.preset-select {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #111827;
+      padding: 6px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #f9fafb;
+      width: 100%;
+      cursor: pointer;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #065f46;
+      white-space: nowrap;
+    }
+    .meta-tag {
+      font-size: 0.78rem;
+      color: #6b7280;
+      margin-bottom: 12px;
+    }
+    .row { margin-bottom: 12px; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #374151;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #0f766e;
+      cursor: pointer;
+    }
+    .results {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .box-label {
+      font-size: 0.72rem;
+      color: #4b5563;
+    }
+    .val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f766e;
+      margin-top: 2px;
+    }
+    .note {
+      font-size: 0.72rem;
+      color: #6b7280;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>Real Estate Investment Scope Comparator</h1>
+      <p>Compare entry tickets, state stamp duty/registration impact, and projected appreciation across emerging & established hubs.</p>
+    </div>
+  </div>
+
+  <div class="grid-container" id="grid"></div>
+
+  <script>
+    // Pre-configured property & region presets (realistic market ranges)
+    const PRESETS = [
+      {
+        id: "dholera",
+        name: "Dholera SIR (TP1 / TP2 Plots)",
+        tag: "Gujarat • Greenfield Smart City • Plotted",
+        unit: "sq. yd",
+        minSize: 100, maxSize: 1000, stepSize: 50, defSize: 200,
+        minRate: 4000, maxRate: 25000, stepRate: 500, defRate: 10000,
+        defCagr: 16, defYrs: 5,
+        dutyPct: 0.059, // ~4.9% stamp duty + 1% reg
+        legalFee: 45000,
+        note: "High-growth horizon (5–10 yrs). Low entry ticket; ~5.9% GJ duty + legal."
+      },
+      {
+        id: "godrej_ggn",
+        name: "Godrej Properties – Gurugram",
+        tag: "Haryana • Golf Course Ext / Dwarka Exp • Luxury Apt",
+        unit: "sq. ft",
+        minSize: 1200, maxSize: 4000, stepSize: 100, defSize: 1800,
+        minRate: 12000, maxRate: 30000, stepRate: 500, defRate: 17500,
+        defCagr: 11, defYrs: 5,
+        dutyPct: 0.075, // ~7% HR stamp duty + reg/charges
+        legalFee: 100000,
+        note: "High ticket size & rental yield potential; ~7.5% HR registration/legal."
+      },
+      {
+        id: "godrej_gn",
+        name: "Godrej Properties – Greater Noida",
+        tag: "UP • Sector 27 / Pari Chowk • Premium Township",
+        unit: "sq. ft",
+        minSize: 1000, maxSize: 3500, stepSize: 100, defSize: 1500,
+        minRate: 7500, maxRate: 18000, stepRate: 500, defRate: 11000,
+        defCagr: 12, defYrs: 5,
+        dutyPct: 0.08, // ~7% UP stamp duty + 1% reg
+        legalFee: 85000,
+        note: "Jewar Airport & Metro connectivity play; ~8% UP stamp duty + reg."
+      },
+      {
+        id: "jaypee_greens",
+        name: "Jaypee Greens – Greater Noida",
+        tag: "UP • Golf-Centric Integrated Township",
+        unit: "sq. ft",
+        minSize: 1200, maxSize: 4500, stepSize: 100, defSize: 2000,
+        minRate: 8000, maxRate: 20000, stepRate: 500, defRate: 12000,
+        defCagr: 11, defYrs: 5,
+        dutyPct: 0.08,
+        legalFee: 90000,
+        note: "Established green township with strong end-user & resale demand."
+      },
+      {
+        id: "yeida_plots",
+        name: "Yamuna Expressway (YEIDA / Jewar)",
+        tag: "UP • Airport Corridor • Plotted / Sector",
+        unit: "sq. yd",
+        minSize: 100, maxSize: 1000, stepSize: 50, defSize: 200,
+        minRate: 18000, maxRate: 65000, stepRate: 1000, defRate: 32000,
+        defCagr: 14, defYrs: 5,
+        dutyPct: 0.08,
+        legalFee: 60000,
+        note: "Driven by Noida International Airport & Film City; higher base than Dholera."
+      },
+      {
+        id: "gift_city",
+        name: "GIFT City – Gandhinagar",
+        tag: "Gujarat • IFSC Financial Hub • Commercial / Res",
+        unit: "sq. ft",
+        minSize: 800, maxSize: 3000, stepSize: 100, defSize: 1200,
+        minRate: 8500, maxRate: 20000, stepRate: 500, defRate: 12500,
+        defCagr: 13, defYrs: 5,
+        dutyPct: 0.059,
+        legalFee: 75000,
+        note: "Global fintech & corporate hub; strong NRI & corporate leasing appeal."
+      }
+    ];
+
+    const fmt = n => "₹" + Math.round(n).toLocaleString("en-IN");
+    const grid = document.getElementById("grid");
+
+    // Render 6 cards (matching the 3x2 wireframe)
+    PRESETS.forEach((initialPreset, idx) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div>
+          <div class="card-top">
+            <select class="preset-select" id="sel-${idx}">
+              ${PRESETS.map(p => `<option value="${p.id}" ${p.id === initialPreset.id ? "selected" : ""}>${p.name}</option>`).join("")}
+            </select>
+          </div>
+          <div class="meta-tag" id="tag-${idx}"></div>
+
+          <div class="row">
+            <label><span id="sizeLbl-${idx}">Area</span><span id="sizeVal-${idx}"></span></label>
+            <input id="size-${idx}" type="range" />
+          </div>
+          <div class="row">
+            <label><span id="rateLbl-${idx}">Base Rate</span><span id="rateVal-${idx}"></span></label>
+            <input id="rate-${idx}" type="range" />
+          </div>
+          <div class="row">
+            <label><span>Assumed Annual Growth (% CAGR)</span><span id="cagrVal-${idx}"></span></label>
+            <input id="cagr-${idx}" type="range" min="5" max="30" step="1" />
+          </div>
+          <div class="row">
+            <label><span>Holding Period (Years)</span><span id="yrsVal-${idx}"></span></label>
+            <input id="yrs-${idx}" type="range" min="1" max="12" step="1" />
+          </div>
+        </div>
+
+        <div>
+          <div class="results">
+            <div class="box">
+              <div class="box-label">Base Property Value</div>
+              <div class="val" id="baseCost-${idx}">₹0</div>
+            </div>
+            <div class="box">
+              <div class="box-label" id="allInLbl-${idx}">Est. All-In Cost</div>
+              <div class="val" id="allInCost-${idx}">₹0</div>
+            </div>
+            <div class="box">
+              <div class="box-label">Projected Future Value</div>
+              <div class="val" id="futureVal-${idx}">₹0</div>
+            </div>
+            <div class="box">
+              <div class="box-label">Estimated Gross Gain</div>
+              <div class="val" id="gainVal-${idx}">₹0</div>
+            </div>
+          </div>
+          <p class="note" id="note-${idx}"></p>
+        </div>
+      `;
+      grid.appendChild(card);
+
+      const selEl = document.getElementById(`sel-${idx}`);
+      const sizeEl = document.getElementById(`size-${idx}`);
+      const rateEl = document.getElementById(`rate-${idx}`);
+      const cagrEl = document.getElementById(`cagr-${idx}`);
+      const yrsEl = document.getElementById(`yrs-${idx}`);
+
+      let currentPreset = initialPreset;
+
+      function applyPreset(presetId) {
+        currentPreset = PRESETS.find(p => p.id === presetId);
+        document.getElementById(`tag-${idx}`).textContent = currentPreset.tag;
+        document.getElementById(`sizeLbl-${idx}`).textContent = `Area (${currentPreset.unit})`;
+        document.getElementById(`rateLbl-${idx}`).textContent = `Base Rate (₹ / ${currentPreset.unit})`;
+        document.getElementById(`allInLbl-${idx}`).textContent = `All-In (+${(currentPreset.dutyPct * 100).toFixed(1)}% duty/legal)`;
+        document.getElementById(`note-${idx}`).textContent = currentPreset.note;
+
+        sizeEl.min = currentPreset.minSize;
+        sizeEl.max = currentPreset.maxSize;
+        sizeEl.step = currentPreset.stepSize;
+        sizeEl.value = currentPreset.defSize;
+
+        rateEl.min = currentPreset.minRate;
+        rateEl.max = currentPreset.maxRate;
+        rateEl.step = currentPreset.stepRate;
+        rateEl.value = currentPreset.defRate;
+
+        cagrEl.value = currentPreset.defCagr;
+        yrsEl.value = currentPreset.defYrs;
+
+        calculate();
+      }
+
+      function calculate() {
+        const size = +sizeEl.value;
+        const rate = +rateEl.value;
+        const cagr = +cagrEl.value / 100;
+        const yrs = +yrsEl.value;
+
+        document.getElementById(`sizeVal-${idx}`).textContent = `${size.toLocaleString("en-IN")} ${currentPreset.unit}`;
+        document.getElementById(`rateVal-${idx}`).textContent = fmt(rate);
+        document.getElementById(`cagrVal-${idx}`).textContent = `${cagrEl.value}%`;
+        document.getElementById(`yrsVal-${idx}`).textContent = yrs === 1 ? "1 yr" : `${yrs} yrs`;
+
+        const base = size * rate;
+        const allIn = base * (1 + currentPreset.dutyPct) + currentPreset.legalFee;
+        const proj = base * Math.pow(1 + cagr, yrs);
+        const gain = proj - allIn;
+
+        document.getElementById(`baseCost-${idx}`).textContent = fmt(base);
+        document.getElementById(`allInCost-${idx}`).textContent = fmt(allIn);
+        document.getElementById(`futureVal-${idx}`).textContent = fmt(proj);
+        document.getElementById(`gainVal-${idx}`).textContent = fmt(gain);
+      }
+
+      selEl.addEventListener("change", e => applyPreset(e.target.value));
+      [sizeEl, rateEl, cagrEl, yrsEl].forEach(el => el.addEventListener("input", calculate));
+
+      applyPreset(initialPreset.id);
+    });
+  </script>
+</body>
+</html>
