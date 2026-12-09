@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dholera Plot Pitch Simulator</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 32px auto; padding: 0 16px; color: #1f2937; }
+    .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; background: #fafafa; }
+    .row { margin-bottom: 16px; }
+    label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+    input[type="range"] { width: 100%; }
+    .results { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 20px; }
+    .box { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; }
+    .val { font-size: 1.25rem; font-weight: 700; color: #0f766e; margin-top: 4px; }
+    .note { font-size: 0.82rem; color: #6b7280; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h2>Dholera Investment Pitch Simulator</h2>
+  <div class="card">
+    <div class="row">
+      <label><span>Plot Size (Sq. Yards)</span><span id="sizeVal">200</span></label>
+      <input id="size" type="range" min="100" max="1000" step="50" value="200" />
+    </div>
+    <div class="row">
+      <label><span>Base Rate (₹ / Sq. Yard)</span><span id="rateVal">₹10,000</span></label>
+      <input id="rate" type="range" min="3000" max="30000" step="500" value="10000" />
+    </div>
+    <div class="row">
+      <label><span>Assumed Annual Growth (% CAGR)</span><span id="cagrVal">15%</span></label>
+      <input id="cagr" type="range" min="5" max="35" step="1" value="15" />
+    </div>
+    <div class="row">
+      <label><span>Holding Period (Years)</span><span id="yrsVal">5</span></label>
+      <input id="yrs" type="range" min="1" max="12" step="1" value="5" />
+    </div>
+
+    <div class="results">
+      <div class="box">
+        <div>Base Land Value</div>
+        <div class="val" id="baseCost">₹0</div>
+      </div>
+      <div class="box">
+        <div>Est. All-In Cost (+~5.9% duty/reg/legal)</div>
+        <div class="val" id="allInCost">₹0</div>
+      </div>
+      <div class="box">
+        <div>Projected Future Value</div>
+        <div class="val" id="futureVal">₹0</div>
+      </div>
+      <div class="box">
+        <div>Estimated Gross Gain</div>
+        <div class="val" id="gainVal">₹0</div>
+      </div>
+    </div>
+    <p class="note">Illustrative simulation only. Actual costs, statutory exemptions, taxes, and property values vary.</p>
+  </div>
+
+  <script>
+    const fmt = n => "₹" + Math.round(n).toLocaleString("en-IN");
+    const ids = ["size", "rate", "cagr", "yrs"];
+    const els = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+
+    function update() {
+      const size = +els.size.value;
+      const rate = +els.rate.value;
+      const cagr = +els.cagr.value / 100;
+      const yrs = +els.yrs.value;
+
+      document.getElementById("sizeVal").textContent = size + " sq. yd";
+      document.getElementById("rateVal").textContent = fmt(rate);
+      document.getElementById("cagrVal").textContent = els.cagr.value + "%";
+      document.getElementById("yrsVal").textContent = yrs + (yrs === 1 ? " yr" : " yrs");
+
+      const base = size * rate;
+      const allIn = base * 1.059 + 45000;
+      const proj = base * Math.pow(1 + cagr, yrs);
+      const gain = proj - allIn;
+
+      document.getElementById("baseCost").textContent = fmt(base);
+      document.getElementById("allInCost").textContent = fmt(allIn);
+      document.getElementById("futureVal").textContent = fmt(proj);
+      document.getElementById("gainVal").textContent = fmt(gain);
+    }
+
+    ids.forEach(id => els[id].addEventListener("input", update));
+    update();
+  </script>
+</body>
+</html>
